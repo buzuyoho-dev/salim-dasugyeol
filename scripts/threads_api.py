@@ -17,6 +17,8 @@ def _call(method, path, params=None):
     data = urllib.parse.urlencode(params).encode()
     if method == "GET":
         req = urllib.request.Request(f"{BASE}{path}?{data.decode()}")
+    elif method == "DELETE":
+        req = urllib.request.Request(f"{BASE}{path}?{data.decode()}", method="DELETE")
     else:
         req = urllib.request.Request(f"{BASE}{path}", data=data, method="POST")
     try:
@@ -72,3 +74,8 @@ def replies(media_id):
 
 def publishing_limit():
     return _call("GET", "/me/threads_publishing_limit", {"fields": "quota_usage,config"})
+
+
+def delete(media_id):
+    """내 글 삭제(중복 게시 정리용). threads_delete 권한이 필요하다."""
+    return _call("DELETE", f"/{media_id}")

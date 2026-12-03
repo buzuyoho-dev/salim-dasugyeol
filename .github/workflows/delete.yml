@@ -1,0 +1,29 @@
+name: delete-post
+# 중복 게시 등 내 글 정리용. 손으로만 실행한다.
+on:
+  workflow_dispatch:
+    inputs:
+      media_id: {description: "삭제할 내 스레드 글 id", required: true}
+permissions: {contents: read}
+concurrency: {group: post, cancel-in-progress: false}
+jobs:
+  delete:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - env:
+          THREADS_TOKEN: ${{ secrets.THREADS_TOKEN }}
+          MID: ${{ github.event.inputs.media_id }}
+        run: |
+          python - <<'PY'
+          import os, sys, time
+          sys.path.insert(0, "scripts")
+          import threads_api
+          mid = os.environ["MID"].strip()
+          mine = {p["id"] for p in threads_api.my_posts(int(time.time()) - 7 * 86400)}
+          if mid not in mine:
+              sys.exit(f"{mid}: 최근 7일 내 내 글이 아님, 삭제 안 함")
+          print(threads_api.delete(mid))
+          PY

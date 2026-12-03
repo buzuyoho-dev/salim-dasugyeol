@@ -58,6 +58,17 @@ def main():
         if dry:
             print(f"[시험] {f.parent} 통과, 이미지 {len(urls)}장")
             continue
+        # 중복 게시 방지(2026-12-03 실행 두 개가 겹쳐 같은 글이 두 번 올라감): 최근 12시간 내 같은 본문이 있으면 건너뜀
+        recent = threads_api.my_posts(int(now.timestamp()) - 12 * 3600)
+        dup = next((p for p in recent if (p.get("text") or "").strip() == post["text"].strip()), None)
+        if dup:
+            pid = dup["id"]
+            print(f"[중복 방지] {f.parent}: 이미 게시됨 → {pid}")
+            dest = ROOT / "published" / f.parent.parent.name / f.parent.name
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(f.parent), dest)
+            (dest / "result.json").write_text(json.dumps({"id": pid, "note": "duplicate guard"}, ensure_ascii=False), encoding="utf-8")
+            continue
         pid = threads_api.post(post["text"], urls)
         result = {"id": pid, "posted_at": dt.datetime.now(KST).isoformat()}
         if post.get("reply"):
