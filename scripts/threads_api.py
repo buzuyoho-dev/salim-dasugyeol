@@ -38,14 +38,23 @@ def _publish(creation_id, wait):
     return _call("POST", "/me/threads_publish", {"creation_id": creation_id})["id"]
 
 
-def post(text, image_urls=(), reply_to=None):
-    """글 1개 게시. 이미지 0장=텍스트, 1장=이미지, 2장+=캐러셀. 게시된 글 id 반환."""
+def post(text, image_urls=(), reply_to=None, topic_tag=None):
+    """글 1개 게시. 이미지 0장=텍스트, 1장=이미지, 2장+=캐러셀. 게시된 글 id 반환.
+    topic_tag: 주제 태그 1개(팔로워 밖 주제 피드 노출용). 거부되면 태그 없이 다시 만든다(컨테이너 생성은 게시가 아니라 중복 위험 없음)."""
     base = {"text": text}
     if reply_to:
         base["reply_to_id"] = reply_to
     image_urls = list(image_urls)
     if not image_urls:
-        cid = _container({**base, "media_type": "TEXT"})
+        params = {**base, "media_type": "TEXT"}
+        if topic_tag:
+            try:
+                cid = _container({**params, "topic_tag": topic_tag})
+            except RuntimeError as e:
+                print(f"[주제 태그 거부, 태그 없이 게시] {e}")
+                cid = _container(params)
+        else:
+            cid = _container(params)
         return _publish(cid, 2)
     if len(image_urls) == 1:
         cid = _container({**base, "media_type": "IMAGE", "image_url": image_urls[0]})

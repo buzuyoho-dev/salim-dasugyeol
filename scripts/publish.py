@@ -69,7 +69,7 @@ def main():
             shutil.move(str(f.parent), dest)
             (dest / "result.json").write_text(json.dumps({"id": pid, "note": "duplicate guard"}, ensure_ascii=False), encoding="utf-8")
             continue
-        pid = threads_api.post(post["text"], urls)
+        pid = threads_api.post(post["text"], urls, topic_tag=post.get("topic_tag"))
         result = {"id": pid, "posted_at": dt.datetime.now(KST).isoformat()}
         if post.get("reply"):
             result["reply_id"] = threads_api.post(post["reply"]["text"], reply_to=pid)
